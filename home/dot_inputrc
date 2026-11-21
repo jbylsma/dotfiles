@@ -1,5 +1,12 @@
 set editing-mode vi
 
+# Keep emacs-style kill-to-end-of-line in vi insert mode
+$if mode=vi
+set keymap vi-insert
+"\C-k": kill-line
+set keymap vi-command
+$endif
+
 set show-all-if-ambiguous on
 set mark-symlinked-directories on
 
