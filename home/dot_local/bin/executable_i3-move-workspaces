@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+#
+# Move every workspace from one output (monitor) to another in i3 or sway.
+#
+# Usage: i3-move-workspaces FROM TO
+#        i3-move-workspaces [--list]
+
+set -o errexit -o nounset -o pipefail
+
+usage() {
+  printf 'Usage: %s FROM TO\n       %s [--list]\n' "${0##*/}" "${0##*/}"
+  printf '\nMove all workspaces on output FROM to output TO.\n'
+  printf 'FROM and TO may be current, the output with the focused workspace.\n'
+  printf 'TO may also be left, right, up, down, next or primary.\n'
+  printf 'With no arguments or --list, show active outputs and their\n'
+  printf 'workspaces.\n'
+}
+
+die() {
+  printf '%s: %s\n' "${0##*/}" "$1" >&2
+  exit 1
+}
+
+if [[ -n "${SWAYSOCK:-}" ]]; then
+  msg='swaymsg'
+else
+  msg='i3-msg'
+fi
+
+for cmd in "${msg}" jq; do
+  command -v "${cmd}" >/dev/null || die "${cmd} not found"
+done
+
+list_outputs() {
+  local outputs workspaces
+  outputs="$("${msg}" -t get_outputs)"
+  workspaces="$("${msg}" -t get_workspaces)"
+  jq -r --argjson ws "${workspaces}" '
+    .[] | select(.active) | .name as $o
+    | "\($o): \([$ws[] | select(.output == $o) | .name | gsub("<[^>]*>"; "") | gsub("\\s+$"; "")] | join(", "))"
+  ' <<<"${outputs}"
+}
+
+if (($# == 0)) || [[ "$1" == '--list' ]]; then
+  list_outputs
+  exit 0
+fi
+
+if [[ "${1:-}" == '-h' || "${1:-}" == '--help' ]]; then
+  usage
+  exit 0
+fi
+
+if (($# != 2)); then
+  usage >&2
+  exit 2
+fi
+
+from="$1"
+to="$2"
+
+outputs="$("${msg}" -t get_outputs)"
+active="$(jq -r '.[] | select(.active) | .name' <<<"${outputs}")"
+workspaces="$("${msg}" -t get_workspaces)"
+focused="$(jq -r '.[] | select(.focused) | .name' <<<"${workspaces}")"
+current="$(jq -r '.[] | select(.focused) | .output' <<<"${workspaces}")"
+
+[[ "${from}" != 'current' ]] || from="${current}"
+[[ "${to}" != 'current' ]] || to="${current}"
+
+grep -Fxq -- "${from}" <<<"${active}" || die "no active output named ${from}"
+case "${to}" in
+  left | right | up | down | next | primary) ;;
+  *)
+    grep -Fxq -- "${to}" <<<"${active}" || die "no active output named ${to}"
+    [[ "${from}" != "${to}" ]] || die 'FROM and TO are the same output'
+    ;;
+esac
+
+on_from="$(
+  jq -r --arg o "${from}" '.[] | select(.output == $o) | .name' \
+    <<<"${workspaces}"
+)"
+names=()
+[[ -z "${on_from}" ]] || mapfile -t names <<<"${on_from}"
+
+if ((${#names[@]} == 0)); then
+  printf 'No workspaces on %s\n' "${from}"
+  exit 0
+fi
+
+# Set q to $1 double-quoted for use inside an i3 command string.
+quote() {
+  q="$1"
+  q="${q//\\/\\\\}"
+  q="${q//\"/\\\"}"
+  q="\"${q}\""
+}
+
+for ws in "${names[@]}"; do
+  quote "${ws}"
+  "${msg}" "workspace ${q}; move workspace to output ${to}" >/dev/null
+  printf 'Moved %s\n' "${ws}"
+done
+
+# Return focus to the workspace that was focused before the move.
+quote "${focused}"
+"${msg}" "workspace ${q}" >/dev/null

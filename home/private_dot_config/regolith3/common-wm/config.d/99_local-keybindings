@@ -15,3 +15,9 @@ bindsym $mod+t layout toggle tabbed splith splitv
 
 ## Insert // Emoji Picker // <> ; ##
 bindsym $mod+semicolon exec --no-startup-id env BEMOJI_PICKER_CMD="ilia -n -p textlist -l 'Emoji' -i desktop-magnifier" bemoji -t
+
+## Navigate // Move All Workspaces to Left Output // <><Alt><Shift> ← ##
+bindsym $mod+$alt+Shift+Left exec --no-startup-id ~/.local/bin/i3-move-workspaces current left
+
+## Navigate // Move All Workspaces to Right Output // <><Alt><Shift> → ##
+bindsym $mod+$alt+Shift+Right exec --no-startup-id ~/.local/bin/i3-move-workspaces current right
