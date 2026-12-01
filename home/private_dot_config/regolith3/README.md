@@ -17,3 +17,9 @@ Emoji picker: chezmoi installs a pinned
 [bemoji](https://github.com/marty-oehme/bemoji) in `~/.local/opt/bemoji` on
 workstations, and links it into `~/.local/bin`. To update it, bump its pin in
 `home/.chezmoiexternal.toml.tmpl`.
+
+KeePassXC: `keepassxc-toggle` (Super+P) needs these settings under General:
+
+- Show a system tray icon
+- Hide window to system tray when minimized
+- Minimize instead of app exit

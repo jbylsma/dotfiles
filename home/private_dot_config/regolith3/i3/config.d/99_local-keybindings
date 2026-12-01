@@ -1,2 +1,5 @@
 ## Modify // Sound Settings // <> s ##
 bindsym $mod+s exec --no-startup-id regolith-control-center sound
+
+## Launch // KeePassXC Toggle // <> p ##
+bindsym $mod+p exec --no-startup-id ~/.local/bin/keepassxc-toggle
