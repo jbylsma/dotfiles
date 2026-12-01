@@ -5,11 +5,18 @@
 # changes with vimrc, so adding a plugin there installs it on each host at its
 # next `chezmoi apply`. Updating existing plugins is left to terminal-update.
 #
+# The vim line below is empty until vim is installed, so installing it also
+# reruns this. Until then, chezmoi warns on every apply, diff, and status.
+#
 # vimrc: {{ include "dot_vim/vimrc" | sha256sum }}
+# vim: {{ lookPath "vim" }}
+{{- if not (lookPath "vim") }}
+{{-   warnf "install-vim-plugins: vim not found; plugins will install once it is" }}
+{{- end }}
 set -euo pipefail
 
+# The template above already warned
 if ! command -v vim >/dev/null 2>&1; then
-  echo 'install-vim-plugins: vim not found; skipping' >&2
   exit 0
 fi
 if [[ ! -f "${HOME}/.vim/autoload/plug.vim" ]]; then
