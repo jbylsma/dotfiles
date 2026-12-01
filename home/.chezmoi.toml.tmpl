@@ -4,6 +4,10 @@
 # own umask is set. Directories that must stay private use private_.
 umask = 0o022
 
+# Run scripts from under $HOME, since hardened hosts mount /tmp noexec.
+# chezmoi creates the directory if it's missing.
+scriptTempDir = {{ joinPath .chezmoi.homeDir ".cache/chezmoi/scripts" | quote }}
+
 # Pull fast-forward only, like the git config's pull.ff. chezmoi's default,
 # git pull --autostash --rebase, can apply conflict markers to $HOME when a
 # stashed edit conflicts. This stops instead, on uncommitted edits to files
