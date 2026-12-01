@@ -4,6 +4,8 @@ set editing-mode vi
 $if mode=vi
 set keymap vi-insert
 "\C-k": kill-line
+# Expand ~, ~user, ~+ ($PWD) and ~- ($OLDPWD) in place
+"\C-e": tilde-expand
 set keymap vi-command
 $endif
 
