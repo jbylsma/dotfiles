@@ -9,6 +9,8 @@
 # --yes overwrites existing files, such as skel ~/.bashrc, without asking.
 # --role answers the role prompt.
 #
+# To set up a remote host from here, use misc/bootstrap-remote instead.
+#
 # Oldest supported versions (RHEL 8): bash 4.4, git 2.18, tmux 2.7, Vim 8.0.
 # RHEL 7 hosts stay on the `stow` branch.
 set -euo pipefail

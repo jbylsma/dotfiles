@@ -32,13 +32,25 @@ Options:
 | `--role workstation` | Answer the role prompt                             |
 | `--yes`              | Overwrite existing files, such as skel `~/.bashrc` |
 
+### Remote hosts
+
+To set up another host from one that already has the repo, run:
+
+```sh
+misc/bootstrap-remote HOST [--role server|workstation] [--yes]
+```
+
+It connects with `ssh -t`, clones the repo on the host if it isn't there yet,
+then runs `bootstrap` there with the given options. The host needs git and
+curl. Rerunning it skips the clone.
+
 ## Layout
 
 | Path    | Contents                                                      |
 | ------- | ------------------------------------------------------------- |
 | `home/` | chezmoi's source state, deployed to `$HOME`                   |
 | `docs/` | Longer documentation, which isn't deployed                    |
-| `misc/` | `bootstrap`, which isn't deployed                             |
+| `misc/` | `bootstrap` and `bootstrap-remote`, which aren't deployed     |
 | `keyd/` | System keyboard config, installed separately (see its README) |
 | `ssh/`  | An example `~/.ssh/config` (see its README)                   |
 

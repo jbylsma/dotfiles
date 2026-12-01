@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Set up a remote host's dotfiles with chezmoi, over SSH.
+#
+# Clones the repo on the host, if it isn't there yet, then runs
+# misc/bootstrap there:
+#
+#   misc/bootstrap-remote HOST [--yes] [--role server|workstation]
+#
+# Options after HOST go to misc/bootstrap unchanged. The host needs git and
+# curl.
+set -euo pipefail
+
+readonly REPO_URL='https://github.com/jbylsma/dotfiles.git'
+
+usage() {
+  echo "Usage: ${0##*/} HOST [--yes] [--role server|workstation]" >&2
+}
+
+main() {
+  local host remote_cmd
+  local bootstrap_args=''
+
+  case "${1:-}" in
+    -h | --help)
+      usage
+      return 0
+      ;;
+    '' | -*)
+      usage
+      return 2
+      ;;
+    *) ;;
+  esac
+  host="$1"
+  shift
+
+  # ssh hands the remote shell one string, so quote each argument for it
+  if (($# > 0)); then
+    printf -v bootstrap_args ' %q' "$@"
+  fi
+
+  # These expand on the remote host, not here.
+  # shellcheck disable=SC2016
+  remote_cmd='dir="${HOME}/.local/share/chezmoi"
+if [ ! -d "${dir}" ]; then
+  git clone '"${REPO_URL}"' "${dir}" || exit 1
+fi
+exec "${dir}/misc/bootstrap"'"${bootstrap_args}"
+
+  # -t gives chezmoi a terminal for its prompts
+  ssh -t "${host}" "${remote_cmd}"
+}
+
+main "$@"
