@@ -28,6 +28,7 @@
 .local/bin/claude-notify
 .local/bin/firefox-throwaway
 .local/bin/i3-move-workspaces
+.local/bin/keepassxc-toggle
 .local/bin/md-to-gdoc-pdf
 .local/bin/notebook-max-brightness
 .local/bin/pdfpack
