@@ -274,4 +274,6 @@ external to download again, and the checksums are checked again.
 - A new file isn't live until `chezmoi apply`, and isn't on other hosts until
   you push and they run `chezmoi update`.
 - Removing a file from the repo doesn't remove it from `$HOME`. Use
-  `chezmoi destroy`, or `.chezmoiremove` for every host.
+  `chezmoi destroy`, or `.chezmoiremove` for every host. `terminal-update`
+  lists deployed files the repo no longer has, so you can delete them by
+  hand.
