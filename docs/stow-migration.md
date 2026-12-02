@@ -15,13 +15,14 @@ migrated, or switched to `stow`.
 To switch a host to `stow`:
 
 ```sh
-git -C ~/usr/src/dotfiles fetch origin
-git -C ~/usr/src/dotfiles checkout -b stow --track origin/stow
+cd ~/usr/src/dotfiles &&
+  git fetch origin &&
+  git checkout -b stow --track origin/stow
 ```
 
 A plain `git checkout stow` fails, because the repo also has a `stow/`
-directory. The explicit form works on git 1.8 too. From then on,
-`terminal-update` pulls `stow`.
+directory. Don't use `git -C`: RHEL 7 ships git 1.8.3, and `-C` needs 1.8.5.
+From then on, `terminal-update` pulls `stow`.
 
 RHEL 7 hosts stop here. They stay on `stow` until they're retired, because
 chezmoi's floor is RHEL 8.
