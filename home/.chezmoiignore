@@ -38,6 +38,7 @@
 
 {{- if not (stat "/etc/redhat-release") }}
 # RHEL family only
+.local/bin/dl-extract-rpm
 .local/bin/open-firewalld-port
 .local/bin/rhel-repo-check
 .local/bin/rpm-restore-mtime
