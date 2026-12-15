@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# Toggle KeePassXC in i3: hide it to the tray if it has focus, bring it to the
-# current workspace if it is open elsewhere, or show it from the tray.
+# Toggle KeePassXC in i3: hide it to the tray if it is on the current
+# workspace, bring it here if it is open elsewhere, or show it from the tray.
 #
 # Hiding relies on KeePassXC's "Hide window to system tray when minimized"
 # and "Minimize instead of app exit" settings.
@@ -10,12 +10,16 @@
 # some commands, such as focus, and silently succeeds for others, such as kill
 # and move. Every call therefore includes a focus, so that i3-msg exits nonzero
 # when no window matched.
+#
+# Avoid con_id="__focused__" here: when the focused container has no window,
+# such as an empty workspace, i3 matches it and ignores class, so kill would
+# close everything in that container.
 
 set -o errexit -o nounset -o pipefail
 
 criteria='[class="^KeePassXC$"'
 
-if i3-msg -q "${criteria} con_id=\"__focused__\"] focus, kill" 2>/dev/null
+if i3-msg -q "${criteria} workspace=\"__focused__\"] focus, kill" 2>/dev/null
 then
   exit 0
 elif i3-msg -q "${criteria}] move container to workspace current, focus," \
