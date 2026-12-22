@@ -7,3 +7,6 @@
 ehthumbs.db
 # Icon?
 Thumbs.db
+
+# Claude Code adds this itself if it's missing
+**/.claude/settings.local.json
