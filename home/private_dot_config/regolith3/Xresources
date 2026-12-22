@@ -15,3 +15,6 @@ wm.binding.launcher.window: Shift+space
 wm.binding.sleep: F20
 wm.binding.bluetooth: F21
 wm.binding.layout_mode: F22
+
+! Show popups from other apps (e.g. ssh-askpass) over fullscreen windows
+wm.gaps.popup_during_fullscreen: all
