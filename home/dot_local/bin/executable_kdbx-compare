@@ -1,0 +1,199 @@
+#!/usr/bin/env python3
+"""Compare two KeePass databases, including history, tags, expiry and attachment names.
+
+Attachment contents are not compared: the export does not include them.
+
+Read-only. Decrypted data is held in memory only and never written to disk.
+Needs keepassxc-cli. Protected values are masked unless --show is given.
+"""
+import argparse, base64, getpass, os, subprocess, sys
+import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
+
+
+COLOR = False
+STYLES = {"A": "31", "B": "32", "title": "1", "old": "2", "warn": "1;33"}
+
+
+def paint(text, style):
+    """Color text line by line, so that it stays correct in a pager."""
+    if not COLOR:
+        return text
+    return "\n".join(f"\033[{STYLES[style]}m{t}\033[0m" for t in text.split("\n"))
+
+
+def when(text):
+    """KeePass time (ISO text, or base64 seconds since year 1) to aware UTC."""
+    if not text:
+        return None
+    try:
+        return datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        secs = int.from_bytes(base64.b64decode(text), "little")
+        return datetime(1, 1, 1, tzinfo=timezone.utc) + timedelta(seconds=secs)
+
+
+def fmt(t):
+    return t.astimezone().strftime("%Y-%m-%d %H:%M:%S") if t else "unknown time"
+
+
+def fmt_key(t):
+    return t or datetime.min.replace(tzinfo=timezone.utc)
+
+
+def load(path, password, keyfile):
+    cmd = ["keepassxc-cli", "export", "-f", "xml"]
+    if keyfile:
+        cmd += ["-k", keyfile]
+    if password == "":
+        cmd.append("--no-password")
+    r = subprocess.run(cmd + ["--", path], input=password + "\n",
+                       capture_output=True, text=True)
+    if r.returncode or "<KeePassFile" not in r.stdout:
+        sys.exit(f"Could not open {path}: {(r.stderr.strip() or 'unknown error').splitlines()[-1]}")
+    root = ET.fromstring(r.stdout[r.stdout.index("<"):])
+    entries = {}
+
+    def version(e):
+        f = {}
+        for s in e.findall("String"):
+            v = s.find("Value")
+            secret = "true" in (v.get("ProtectInMemory", "").lower(),
+                                v.get("Protected", "").lower())
+            f[s.findtext("Key")] = (v.text or "", secret or s.findtext("Key") == "Password")
+        for b in e.findall("Binary"):
+            f["Attachment: " + b.findtext("Key")] = ("present", False)
+        if e.findtext("Tags"):
+            f["Tags"] = (e.findtext("Tags"), False)
+        if (e.findtext("Times/Expires") or "").lower() == "true":
+            f["Expires"] = (fmt(when(e.findtext("Times/ExpiryTime"))), False)
+        return when(e.findtext("Times/LastModificationTime")), f
+
+    def walk(group, trail):
+        for e in group.findall("Entry"):
+            t, f = version(e)
+            entries[e.findtext("UUID")] = {
+                "path": "/".join(trail + [f.get("Title", ("", 0))[0]]),
+                "group": "/".join(trail) or "(top level)",
+                "time": t, "now": f,
+                "hist": dict(version(h) for h in e.iterfind("History/Entry"))}
+        for g in group.findall("Group"):
+            walk(g, trail + [g.findtext("Name") or ""])
+
+    walk(root.find("Root/Group"), [])
+    return entries
+
+
+def fields(a, b, show, indent, left="A", right="B"):
+    """Print each field that differs, labelled with where each value is from."""
+    def val(x, pad):
+        if x is None:
+            return "(not set)"
+        text = "(hidden)" if x[1] and not show else x[0] or "(empty)"
+        return text.replace("\n", "\n" + pad)
+    w = max(len(left), len(right)) + 2
+    pad = indent + "  " + " " * w
+    for k in sorted(a.keys() | b.keys()):
+        x, y = a.get(k), b.get(k)
+        if (x and x[0]) != (y and y[0]):
+            print(f"{indent}{k}")
+            for label, v in ((left, x), (right, y)):
+                style = "old" if label.endswith("then") else label[0]
+                print(f"{indent}  " + paint((label + ":").ljust(w) + val(v, pad), style))
+
+
+def same(a, b):
+    return {k: v[0] for k, v in a.items()} == {k: v[0] for k, v in b.items()}
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("first"); p.add_argument("second")
+    p.add_argument("-e", "--entry", help="only entries whose path contains this text")
+    p.add_argument("-s", "--same-password", action="store_true", help="ask only once")
+    p.add_argument("-k", "--keyfile-a"); p.add_argument("-K", "--keyfile-b")
+    p.add_argument("--no-history", action="store_true", help="compare current values only")
+    p.add_argument("--show", action="store_true", help="print passwords and protected values")
+    p.add_argument("--color", choices=("auto", "always", "never"), default="auto",
+                   help="auto (default) uses color only in a terminal")
+    o = p.parse_args()
+    global COLOR
+    COLOR = o.color == "always" or (o.color == "auto" and sys.stdout.isatty()
+                                    and not os.environ.get("NO_COLOR")
+                                    and os.environ.get("TERM") != "dumb")
+    pa = getpass.getpass("Password: " if o.same_password else f"Password for {o.first}: ")
+    pb = pa if o.same_password else getpass.getpass(f"Password for {o.second}: ")
+    A, B = load(o.first, pa, o.keyfile_a), load(o.second, pb, o.keyfile_b)
+    print(paint(f"A = {o.first}", "A") + "\n" + paint(f"B = {o.second}", "B"))
+    found = matched = 0
+    for u in sorted(A.keys() | B.keys(), key=lambda u: (A.get(u) or B[u])["path"].lower()):
+        a, b = A.get(u), B.get(u)
+        if o.entry and not any(o.entry.lower() in x["path"].lower() for x in (a, b) if x):
+            continue
+        matched += 1
+        path = (a or b)["path"]
+        if not (a and b):
+            found += 1
+            side = "A" if a else "B"
+            print("\n" + paint(path, "title"))
+            print("  " + paint(f"Only in {side} (last saved {fmt((a or b)['time'])})", side))
+            continue
+        moved = a["group"] != b["group"]
+        now = moved or not same(a["now"], b["now"])
+        va, vb = dict(a["hist"]), dict(b["hist"])
+        va[a["time"]], vb[b["time"]] = a["now"], b["now"]
+        only_a = sorted((t for t in va if t not in vb and t != a["time"]), key=fmt)
+        only_b = sorted((t for t in vb if t not in va and t != b["time"]), key=fmt)
+        clash = sorted((t for t in va if t in vb and not same(va[t], vb[t])
+                        and not t == a["time"] == b["time"]), key=fmt)
+        if o.no_history:
+            only_a = only_b = clash = []
+        resaved = not o.no_history and a["time"] != b["time"]
+        if not (now or only_a or only_b or clash or resaved):
+            continue
+        found += 1
+        print("\n" + paint(path, "title"))
+        if now:
+            print("  Current versions differ:")
+            if moved:
+                fields({"Group": (a["group"], 0)}, {"Group": (b["group"], 0)}, True, "    ")
+            fields(a["now"], b["now"], o.show, "    ")
+        else:
+            print("  Current versions have the same values.")
+        ta, tb = a["time"], b["time"]
+        if ta == tb:
+            print(f"  Both were last saved {fmt(ta)}.")
+        else:
+            new, old = ("A", "B") if fmt_key(ta) > fmt_key(tb) else ("B", "A")
+            print(f"  {new} is newer: A was last saved {fmt(ta)}, B {fmt(tb)}.")
+            newer, cur = (va, b) if new == "A" else (vb, a)
+            if not o.no_history:
+                kept = cur["time"] in newer and same(newer[cur["time"]], cur["now"])
+                print(f"  {old}'s current version is {'already' if kept else paint('NOT', 'warn')} in {new}'s history.")
+        for me, other, times, mine, cur in (("A", "B", only_a, va, a), ("B", "A", only_b, vb, b)):
+            if not times:
+                continue
+            n = len(times)
+            print(f"  {me}'s history has {n} older version{'s' * (n > 1)} that {other} doesn't have:")
+            for t in times:
+                print(f"    Saved {fmt(t)}")
+                if o.entry:
+                    if same(mine[t], cur["now"]):
+                        print(f"      Same values as {me}'s current version")
+                    else:
+                        fields(mine[t], cur["now"], o.show, "      ", f"{me} then", f"{me} now")
+        for t in clash:
+            print(f"  The version saved {fmt(t)} is in both files, but with different values:")
+            fields(va[t], vb[t], o.show, "    ")
+    if o.entry and not matched:
+        print(f"\nNo entry matches '{o.entry}'.")
+    elif not found:
+        print("\nNo differences.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (KeyboardInterrupt, EOFError):
+        sys.exit("\nCancelled.")
