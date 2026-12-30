@@ -1,6 +1,12 @@
 # Global Rules
 
 - Never run `sudo` commands. If a command requires `sudo`, prompt me to run it manually.
+- Don't change my global or personal config (git ignore, shell startup files,
+  tool settings) unless I ask. If a change would help, propose it and wait.
+
+## Working with me
+- When quoting me in text that leaves the conversation (issues, messages,
+  feedback), fix my typos. If you can't tell what I meant, ask.
 
 ## Git
 - Never add Claude attribution to commits or pull requests: no
@@ -16,8 +22,11 @@ rules; break one only in exceptional cases.
   in email.
 - Use the imperative mood throughout: "Fix bug", not "Fixed bug" or
   "Fixes bug".
-- A subject alone is often enough. When it isn't, add a blank line, then one
-  or more paragraphs hard-wrapped at 72 characters.
+- A subject alone is enough for a simple change. Otherwise, add a blank line,
+  then document what changed and why in one or more paragraphs hard-wrapped at
+  72 characters. Be complete, but not verbose.
+- Put supporting information in the pull request instead, such as effects on
+  running systems, test results and reports.
 - Keep commits atomic. Describe what the commit does on its own; don't refer
   to earlier work on branches that won't be merged (e.g. "Revised X").
 
