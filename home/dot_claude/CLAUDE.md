@@ -46,6 +46,8 @@ rules; break one only in exceptional cases.
   directory. If a scratchpad script is later promoted to a project directory,
   shellcheck it then.
 - Always quote a line with single quotes unless double quotes are required.
+- Start Bash scripts with `#!/usr/bin/env bash`, and POSIX ones with `#!/bin/sh`.
+- Declare functions as `name() {` in scripts, and `function name {` in `.bashrc`.
 
 ## Markdown
 - Text should wrap at 80 columns.
