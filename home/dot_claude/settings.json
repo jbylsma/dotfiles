@@ -2,44 +2,61 @@
   "hooks": {
     "Stop": [
       {
-        "matcher": "",
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/.local/bin/claude-notify 'Task completed' complete"
+            "command": "$HOME/.local/bin/claude-notify"
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.local/bin/claude-notify"
           }
         ]
       }
     ],
     "Notification": [
       {
-        "matcher": "",
+        "matcher": "permission_prompt|elicitation_dialog|elicitation_url_dialog|agent_needs_input|quota_auto_resume_stale|quota_auto_resume_disabled|auth_storage_failure",
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/.local/bin/claude-notify 'Needs input' input"
+            "command": "$HOME/.local/bin/claude-notify"
           }
         ]
       }
     ],
     "UserPromptSubmit": [
       {
-        "matcher": "",
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/.local/bin/claude-notify --clear"
+            "command": "$HOME/.local/bin/claude-notify"
+          }
+        ]
+      }
+    ],
+    "Interrupt": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/.local/bin/claude-notify"
           }
         ]
       }
     ],
     "SessionEnd": [
       {
-        "matcher": "",
         "hooks": [
           {
             "type": "command",
-            "command": "$HOME/.local/bin/claude-notify --clear"
+            "command": "$HOME/.local/bin/claude-notify"
           }
         ]
       }
