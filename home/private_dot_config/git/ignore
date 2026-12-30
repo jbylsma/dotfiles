@@ -8,5 +8,8 @@ ehthumbs.db
 # Icon?
 Thumbs.db
 
-# Claude Code adds this itself if it's missing
+# Claude Code #
+###############
+# Claude Code adds this line itself if it's missing
 **/.claude/settings.local.json
+CLAUDE.local.md
